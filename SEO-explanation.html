@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep-Dive Interactive SEO Universe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- 
+    Color Palette Chosen: 'Brilliant Blues'
+    #0048AD (Darkest)
+    #005BC5
+    #007BFF (Primary)
+    #4DA6FF
+    #99CFFF (Lightest)
+    
+    Confirmation: NEITHER Mermaid JS NOR SVG were used anywhere in this file. 
+    All visualizations are either Chart.js on Canvas or structured HTML/CSS.
+    -->
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 40vh;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+                max-height: 45vh;
+            }
+        }
+        .stat-card {
+            background-color: white;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .task-list {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .task-list li {
+            position: relative;
+            padding-left: 2rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.95rem;
+            transition: all 0.2s ease-in-out;
+            border-radius: 4px;
+            padding-top: 2px;
+            padding-bottom: 2px;
+            cursor: default;
+        }
+        .task-list li:hover {
+            transform: translateX(4px);
+            font-weight: 600;
+            color: #005BC5;
+            background-color: #f0f6ff;
+            padding-right: 4px;
+        }
+        .task-list li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            top: 6px;
+            color: #007BFF;
+            font-weight: bold;
+            font-size: 1.25rem;
+            line-height: 1;
+            transition: color 0.2s ease-in-out;
+        }
+        .task-list li:hover::before {
+            color: #0048AD;
+        }
+        
+        .pillar-card {
+            background-color: white;
+            border: 2px solid transparent;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100px;
+        }
+        .pillar-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .pillar-card.active {
+            transform: scale(1.05);
+            border-color: #007BFF;
+            box-shadow: 0 10px 15px -3px rgba(0, 123, 255, 0.2), 0 4px 6px -2px rgba(0, 123, 255, 0.1);
+        }
+        .pillar-content {
+            transition: opacity 0.5s ease-in-out;
+        }
+        
+        #task-tooltip {
+            pointer-events: none;
+            transition: opacity 0.2s;
+            opacity: 0;
+        }
+        #task-tooltip.visible {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <div id="task-tooltip" class="hidden absolute z-50 p-3 bg-gray-900 text-white text-sm rounded-lg shadow-lg max-w-xs"></div>
+
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#0048AD]">The Modern SEO Universe</h1>
+            <p class="mt-4 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">An interactive guide to the 8 pillars of modern Search Engine Optimization. Mouse over a pillar or task to explore it.</p>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section class="mb-16 bg-white rounded-lg shadow-lg p-6 md:p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                <div>
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Why Does SEO Matter?</h2>
+                    <p class="text-gray-700 mb-4">Search Engine Optimization (SEO) is the practice of increasing the quantity and quality of traffic to your website through organic search engine results. It's the foundation of digital visibility.</p>
+                    <p class="text-gray-700">A strong SEO strategy ensures that your business is visible to potential customers. This data point highlights just how critical search is as the starting point for most users' online journeys.</p>
+                </div>
+                <div class="stat-card">
+                    <h3 class="text-2xl font-semibold text-gray-700 mb-4">Online Experiences Start with Search</h3>
+                    <div class="chart-container" style="height: 250px; max-height: 250px;">
+                        <canvas id="searchHookChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="mb-16">
+            <h2 class="text-3xl font-bold text-center text-[#005BC5] mb-4">The 8 Pillars of Modern SEO</h2>
+            <p class="text-lg text-gray-600 text-center max-w-3xl mx-auto mb-10">Hover over each pillar to reveal its key tasks and data. A successful strategy is built on mastering all eight.</p>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div id="card-technical" class="pillar-card" data-pillar="technical">
+                    <h3 class="text-lg font-bold text-[#0048AD]">1. Technical SEO</h3>
+                </div>
+                <div id="card-onpage" class="pillar-card" data-pillar="onpage">
+                    <h3 class="text-lg font-bold text-[#0048AD]">2. On-Page SEO</h3>
+                </div>
+                <div id="card-content" class="pillar-card" data-pillar="content">
+                    <h3 class="text-lg font-bold text-[#0048AD]">3. Content Strategy</h3>
+                </div>
+                <div id="card-offpage" class="pillar-card" data-pillar="offpage">
+                    <h3 class="text-lg font-bold text-[#0048AD]">4. Off-Page SEO</h3>
+                </div>
+                <div id="card-ai" class="pillar-card" data-pillar="ai">
+                    <h3 class="text-lg font-bold text-[#0048AD]">5. AI Optimisation (SGE)</h3>
+                </div>
+                <div id="card-ecommerce" class="pillar-card" data-pillar="ecommerce">
+                    <h3 class="text-lg font-bold text-[#0048AD]">6. Ecommerce SEO</h3>
+                </div>
+                <div id="card-programmatic" class="pillar-card" data-pillar="programmatic">
+                    <h3 class="text-lg font-bold text-[#0048AD]">7. Programmatic SEO</h3>
+                </div>
+                <div id="card-analytics" class="pillar-card" data-pillar="analytics">
+                    <h3 class="text-lg font-bold text-[#0048AD]">8. Analytics & Reporting</h3>
+                </div>
+            </div>
+
+            <div class="pillar-content-area bg-white rounded-lg shadow-lg p-6 md:p-8">
+                
+                <div id="details-technical" class="pillar-content">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 1: Technical SEO</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">Technical SEO ensures your site's infrastructure is optimized for search engine crawlers. If crawlers can't access your content, you can't rank. Key tasks involve optimizing site speed, ensuring mobile-friendliness, and managing how your site is indexed. Google's Core Web Vitals are a prime example.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key Technical Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="Regularly check the site's technical health to find and fix errors (like 404s or crawl issues) before they impact rankings.">Conduct site audits</li>
+                                <li data-explanation="Tells search engines which pages to crawl (robots.txt) and provides a 'map' of all important pages (sitemap.xml).">Optimize robots.txt and XML sitemaps</li>
+                                <li data-explanation="A fast, stable, and responsive site (LCP, FID, CLS) is a direct ranking factor. Poor speed leads to high bounce rates.">Improve page speed (Core Web Vitals)</li>
+                                <li data-explanation="Google uses 'mobile-first' indexing, meaning your mobile site is the primary one for ranking. It MUST be usable.">Ensure mobile-friendliness</li>
+                                <li data-explanation="Protects user data (e.g., in forms). HTTPS is a lightweight ranking signal and a user-trust signal.">Implement HTTPS and secure hosting</li>
+                                <li data-explanation="Code 'snippets' that help search engines understand your content better (e.g., reviews, recipes, FAQs) and can lead to 'rich results'.">Implement structured data (Schema)</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Core Web Vitals Goals</h4>
+                            <div class="chart-container">
+                                <canvas id="technicalSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="details-onpage" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 2: On-Page SEO</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">On-Page SEO is the practice of optimizing individual web pages to rank higher. This pillar is about signaling relevance. It includes optimizing elements like title tags, headings, and internal links to clearly communicate your page's topic to both users and search engines.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key On-Page Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="The main blue link in search results. It's a critical ranking factor and your first chance to get a click.">Write compelling title tags</li>
+                                <li data-explanation="The black text summary under the title tag. It doesn't directly affect ranking, but it *convinces* users to click.">Write persuasive meta descriptions</li>
+                                <li data-explanation="Structures your content for readers and helps search engines understand the page's hierarchy and main topics.">Optimize header tags (H1, H2, H3)</li>
+                                <li data-explanation="Alt text describes the image for accessibility and SEO. Small file sizes improve page speed.">Optimize images (alt text, file size)</li>
+                                <li data-explanation="Links pages on your own site together, helping users navigate and distributing 'link equity' (ranking power) to important pages.">Implement strategic internal linking</li>
+                                <li data-explanation="A simple, readable URL (e.g., /blog/seo-tips) helps users and search engines understand the page's topic.">Ensure clean and descriptive URLs</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">On-Page Element Focus</h4>
+                            <div class="chart-container" style="height: 300px; max-height: 300px;">
+                                <canvas id="onPageSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="details-content" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 3: Content Strategy</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">Content is the heart of SEO. A strong strategy involves thorough keyword research to understand what users are searching for, and then creating high-quality, relevant content that matches their "search intent" (e.g., are they looking to learn, buy, or navigate?).</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key Content Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="The foundation of all content. Understands *what* users are searching for, *how often*, and *why* (their intent).">Conduct in-depth keyword research</li>
+                                <li data-explanation="Matches specific keywords to different page types (e.g., 'buy shoes' for a product page, 'how to clean shoes' for a blog post).">Map keywords to content and intent</li>
+                                <li data-explanation="Google's quality standard: Expertise, Experience, Authoritativeness, Trust. Content must be expert-written, helpful, and trustworthy.">Produce high-quality, E-E-A-T content</li>
+                                <li data-explanation="Finds important topics your competitors rank for, but you don't. This reveals new content opportunities.">Analyze content gaps vs. competitors</li>
+                                <li data-explanation="Builds authority by creating one central 'hub' page for a broad topic, linked to by many specific 'spoke' articles.">Create content clusters and topic hubs</li>
+                                <li data-explanation="Keeps content accurate, relevant, and 'fresh,' which Google values. Updating old posts can be a huge SEO win.">Refresh and update old content</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Sample Keyword Intent Strategy</h4>
+                            <div class="chart-container" style="height: 300px; max-height: 300px;">
+                                <canvas id="contentSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="details-offpage" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 4: Off-Page SEO</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">Off-Page SEO refers to all activities you do away from your site to build its authority and reputation. The most important component is backlink building. Backlinks from reputable, relevant websites act as "votes of confidence," signaling that your content is trustworthy. Quality over quantity is the rule.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key Off-Page Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="See who links to your competitors. This reveals potential websites you can also get links from.">Competitor backlink analysis</li>
+                                <li data-explanation="Writing high-quality content for other reputable sites in your industry to earn a backlink and build authority.">Guest blogging and digital PR</li>
+                                <li data-explanation="Find a broken link on another site, create content that fits, and ask the site owner to 'fix' the link by pointing it to your new content.">Broken link building</li>
+                                <li data-explanation="Networking with journalists, bloggers, and other site owners. Strong relationships are the foundation of long-term link building.">Build relationships with industry sites</li>
+                                <li data-explanation="Find where your brand is mentioned online. If it's an unlinked mention, you can often email and ask for a link to be added.">Monitor brand mentions</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Backlink Quality vs. Quantity</h4>
+                            <div class="chart-container">
+                                <canvas id="offPageSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="details-ai" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 5: AI Optimisation (SGE)</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">The rise of AI in search (like Google's Search Generative Experience - SGE) is shifting focus from simple keywords to complex answers. This pillar is about optimizing for conversational queries, demonstrating E-E-A-T (Expertise, Experience, Authoritativeness, Trust), and structuring content to appear in AI-powered snapshots.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key AI Optimisation Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="Adapting content to appear in Google's AI-generated answers by providing direct, authoritative, and well-structured information.">Optimize for Search Generative Experience</li>
+                                <li data-explanation="AI answers will prioritize trust. E-E-A-T (Expertise, Experience, Authoritativeness, Trust) becomes more critical than ever.">Focus heavily on E-E-A-T signals</li>
+                                <li data-explanation="AI models are trained on snippet-like data. Clear, concise answers in lists, tables, and paragraphs are key.">Structure content for featured snippets</li>
+                                <li data-explanation="Write content that answers long, conversational questions, as users will 'talk' to AI search engines.">Use natural language & conversational queries</li>
+                                <li data-explanation="Focus on building deep expertise around *topics* (entities), not just individual *keywords*.">Build entity-based content (Topic Clusters)</li>
+                                <li data-explanation="Provide a clear, direct answer to a user's question immediately, then elaborate further down the page.">Answer questions directly and concisely</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Modern SEO Focus Shift</h4>
+                            <div class="chart-container" style="height: 300px; max-height: 300px;">
+                                <canvas id="aiSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="details-ecommerce" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 6: Ecommerce SEO</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">Ecommerce SEO has unique challenges, focusing on optimizing thousands of product and category pages. It involves technical aspects like faceted navigation (filters), schema for products, and content strategies to avoid duplicate content issues while targeting high-intent "buying" keywords.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key Ecommerce SEO Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="The core of Ecommerce SEO. Category pages target broad terms (e.g., 'running shoes'), while product pages target specific models.">Optimize category and product pages</li>
+                                <li data-explanation="Handling the thousands of URLs created by filters (e.g., size, color, brand) to prevent crawl budget waste and duplicate content.">Manage faceted navigation (filters)</li>
+                                <li data-explanation="Adds 'rich snippet' data (stars, price, availability) directly to search results, massively improving click-through rate.">Implement product schema (reviews, price)</li>
+                                <li data-explanation="Avoids using generic manufacturer descriptions, which creates duplicate content and fails to sell the product.">Write unique product descriptions</li>
+                                <li data-explanation="Targets keywords that show a user is ready to purchase (e.g., 'buy,' 'deals,' 'cheap').">Optimize for high-intent 'buy' keywords</li>
+                                <li data-explanation="Using canonical tags to tell Google which version of a page (e.g., with different filter parameters) is the 'main' one to index.">Handle duplicate content (canonicalization)</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Ecommerce SEO Priorities</h4>
+                            <div class="chart-container">
+                                <canvas id="ecommerceSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="details-programmatic" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 7: Programmatic SEO</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">Programmatic SEO (pSEO) is a method of creating pages at scale by using a database of information and dynamic templates. It's ideal for sites with large datasets (e.g., real estate, weather, travel) and allows targeting thousands of long-tail keywords by generating specific pages for each combination.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key Programmatic SEO Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="Finds database-driven search queries, e.g., 'best [service] in [city]' or '[product1] vs [product2]'.">Identify large-scale query patterns</li>
+                                <li data-explanation="The data source that will power the page generation. E.g., a spreadsheet of 500 cities and their data.">Build a structured database</li>
+                                <li data-explanation="One 'master' page template that dynamically pulls in data (e.g., city name, stats) from the database.">Create dynamic page templates</li>
+                                <li data-explanation="The process of combining the template and database to automatically create hundreds or thousands of unique pages.">Generate thousands of pages at scale</li>
+                                <li data-explanation="Crucial! Each programmatic page *must* still be valuable, unique, and helpful to avoid being seen as spam.">Ensure content quality to avoid 'thin' pages</li>
+                                <li data-explanation="Automatically create links between the generated pages (e.g., 'Nearby Cities') to help Google crawl and index them.">Build internal linking for pSEO pages</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Content Scaling: pSEO vs. Traditional</h4>
+                            <div class="chart-container">
+                                <canvas id="programmaticSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="details-analytics" class="pillar-content hidden">
+                    <h2 class="text-3xl font-bold text-[#005BC5] mb-4">Pillar 8: Analytics & Reporting</h2>
+                    <p class="text-gray-700 mb-8 max-w-4xl">SEO is not "set it and forget it." It's an iterative process driven by data. Analytics involves setting up tools like Google Analytics and Google Search Console to track key metrics: organic traffic, keyword rankings, click-through rates, and conversions. This data measures ROI and guides future strategy.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                        <div>
+                            <h4 class="text-xl font-semibold text-gray-800 mb-3">Key Analytics Tasks</h4>
+                            <ul class="task-list">
+                                <li data-explanation="The essential free tools. Analytics tracks user behavior *on* your site; Search Console tracks performance *in* Google search.">Set up Google Analytics & Search Console</li>
+                                <li data-explanation="Monitors your position in search results for your target keywords. A primary KPI for SEO success.">Track keyword rankings and visibility</li>
+                                <li data-explanation="Answers 'how many people are coming from search?' and 'what do they do when they arrive?'.">Monitor organic traffic and user behavior</li>
+                                <li data-explanation="Measures what matters: sales, lead form fills, sign-ups. This connects SEO efforts directly to business revenue.">Set up and track conversion goals</li>
+                                <li data-explanation="Use SEO tools to see what keywords your competitors are ranking for and where their traffic is coming from.">Analyze competitor performance</li>
+                                <li data-explanation="Summarizes KPIs, explains *why* traffic went up or down, and outlines the plan for the next month.">Create monthly performance reports</li>
+                            </ul>
+                        </div>
+                        <div class="stat-card">
+                            <h4 class="text-xl font-semibold text-gray-700 mb-4">Monthly Organic Traffic Growth</h4>
+                            <div class="chart-container">
+                                <canvas id="analyticsSeoChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-[#0048AD] text-white mt-16">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p>&copy; 2025 Modern Interactive SEO Infographic. All tasks and data presented for illustrative purposes.</p>
+        </div>
+    </footer>
+
+    <script>
+        (function() {
+            'useSstric';
+
+            const palette = {
+                darkest: '#0048AD',
+                dark: '#005BC5',
+                primary: '#007BFF',
+                light: '#4DA6FF',
+                lightest: '#99CFFF',
+                grey: '#6B7280'
+            };
+
+            const tooltipTitleCallback = function(tooltipItems) {
+                const item = tooltipItems[0];
+                let label = item.chart.data.labels[item.dataIndex];
+                if (Array.isArray(label)) {
+                    return label.join(' ');
+                } else {
+                    return label;
+                }
+            };
+            
+            const sharedTooltipOptions = {
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            title: tooltipTitleCallback
+                        }
+                    }
+                }
+            };
+            
+            const pieTooltipCallback = {
+                callbacks: {
+                    title: tooltipTitleCallback,
+                    label: (context) => `${context.label}: ${context.raw}%`
+                }
+            };
+
+            let pillarCards = [];
+            let pillarContents = [];
+            let charts = {};
+
+            window.showPillar = (pillarName) => {
+                pillarContents.forEach(content => {
+                    if (content.id === `details-${pillarName}`) {
+                        content.classList.remove('hidden');
+                    } else {
+                        content.classList.add('hidden');
+                    }
+                });
+
+                pillarCards.forEach(card => {
+                    if (card.id === `card-${pillarName}`) {
+                        card.classList.add('active');
+                    } else {
+                        card.classList.remove('active');
+                    }
+                });
+            };
+            
+            function createChart(ctx, type, data, options) {
+                if (ctx) {
+                    return new Chart(ctx, { type, data, options });
+                }
+                return null;
+            }
+
+            function initTaskTooltips() {
+                const tooltip = document.getElementById('task-tooltip');
+                const tasks = document.querySelectorAll('.task-list li[data-explanation]');
+
+                tasks.forEach(task => {
+                    task.addEventListener('mouseover', (e) => {
+                        const explanation = task.dataset.explanation;
+                        if (explanation) {
+                            tooltip.innerHTML = explanation;
+                            tooltip.classList.remove('hidden');
+                            tooltip.classList.add('visible');
+                        }
+                    });
+
+                    task.addEventListener('mousemove', (e) => {
+                        tooltip.style.left = (e.pageX + 15) + 'px';
+                        tooltip.style.top = (e.pageY + 10) + 'px';
+                    });
+
+                    task.addEventListener('mouseout', () => {
+                        tooltip.classList.remove('visible');
+                        tooltip.classList.add('hidden');
+                    });
+                });
+            }
+
+            function initCharts() {
+                pillarCards = document.querySelectorAll('.pillar-card');
+                pillarContents = document.querySelectorAll('.pillar-content');
+
+                pillarCards.forEach(card => {
+                    card.addEventListener('mouseenter', () => {
+                        showPillar(card.dataset.pillar);
+                    });
+                });
+                
+                charts.searchHook = createChart(
+                    document.getElementById('searchHookChart')?.getContext('2d'),
+                    'doughnut',
+                    {
+                        labels: ['Start with Search', 'Other'],
+                        datasets: [{
+                            data: [93, 7],
+                            backgroundColor: [palette.primary, palette.lightest],
+                            borderColor: ['#FFFFFF'],
+                            borderWidth: 2
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '70%',
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: pieTooltipCallback
+                        }
+                    }
+                );
+
+                charts.technical = createChart(
+                    document.getElementById('technicalSeoChart')?.getContext('2d'),
+                    'radar',
+                    {
+                        labels: ['LCP (Loading)', 'FID (Interactivity)', 'CLS (Stability)'],
+                        datasets: [{
+                            label: 'Ideal Goal',
+                            data: [90, 95, 95],
+                            fill: true,
+                            backgroundColor: 'rgba(0, 123, 255, 0.2)',
+                            borderColor: palette.primary,
+                            pointBackgroundColor: palette.primary
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                angleLines: { color: '#ddd' },
+                                grid: { color: '#ddd' },
+                                pointLabels: { font: { size: 14 } },
+                                ticks: { backdropColor: 'transparent', color: palette.grey, stepSize: 20 },
+                                suggestedMin: 0,
+                                suggestedMax: 100
+                            }
+                        },
+                        ...sharedTooltipOptions
+                    }
+                );
+                
+                charts.onPage = createChart(
+                    document.getElementById('onPageSeoChart')?.getContext('2d'),
+                    'doughnut',
+                    {
+                        labels: ['Content Quality', 'Title Tag', 'Internal Links', 'Headings'],
+                        datasets: [{
+                            label: 'Focus',
+                            data: [40, 25, 20, 15],
+                            backgroundColor: [palette.primary, palette.light, palette.dark, palette.lightest],
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: pieTooltipCallback
+                        }
+                    }
+                );
+
+                charts.content = createChart(
+                    document.getElementById('contentSeoChart')?.getContext('2d'),
+                    'pie',
+                    {
+                        labels: ['Informational', 'Navigational', 'Transactional', 'Commercial'],
+                        datasets: [{
+                            label: 'Keyword Intent',
+                            data: [50, 20, 15, 15],
+                            backgroundColor: [palette.primary, palette.light, palette.dark, palette.lightest],
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: pieTooltipCallback
+                        }
+                    }
+                );
+
+                charts.offPage = createChart(
+                    document.getElementById('offPageSeoChart')?.getContext('2d'),
+                    'scatter',
+                    {
+                        datasets: [{
+                            label: 'Low Quality',
+                            data: [{x: 10, y: 10}, {x: 15, y: 12}, {x: 30, y: 20}, {x: 40, y: 25}, {x: 50, y: 22}, {x: 60, y: 30}],
+                            backgroundColor: palette.light
+                        }, {
+                            label: 'High Quality',
+                            data: [{x: 5, y: 40}, {x: 8, y: 55}, {x: 12, y: 70}, {x: 15, y: 85}, {x: 3, y: 60}],
+                            backgroundColor: palette.primary
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: { title: { display: true, text: 'Number of Links' }, grid: { color: '#eee' } },
+                            y: { title: { display: true, text: 'Domain Authority (Quality)' }, grid: { color: '#eee' } }
+                        },
+                        ...sharedTooltipOptions
+                    }
+                );
+                
+                charts.ai = createChart(
+                    document.getElementById('aiSeoChart')?.getContext('2d'),
+                    'doughnut',
+                    {
+                        labels: ['Entity & Topic Focus', 'Keyword String Focus'],
+                        datasets: [{
+                            data: [65, 35],
+                            backgroundColor: [palette.primary, palette.lightest],
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '60%',
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: pieTooltipCallback
+                        }
+                    }
+                );
+                
+                charts.ecommerce = createChart(
+                    document.getElementById('ecommerceSeoChart')?.getContext('2d'),
+                    'bar',
+                    {
+                        labels: [
+                            ['Product Page', 'Optimization'], 
+                            ['Category Page', 'Optimization'], 
+                            'Product Schema', 
+                            ['Faceted Nav', 'Management']
+                        ],
+                        datasets: [{
+                            label: 'Priority',
+                            data: [95, 90, 80, 70],
+                            backgroundColor: [palette.primary, palette.light, palette.lightest, palette.lightest],
+                            borderColor: palette.dark,
+                            borderWidth: 1
+                        }]
+                    },
+                    {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            ...sharedTooltipOptions.plugins
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { display: false } },
+                            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                        }
+                    }
+                );
+                
+                charts.programmatic = createChart(
+                    document.getElementById('programmaticSeoChart')?.getContext('2d'),
+                    'line',
+                    {
+                        labels: ['Q1', 'Q2', 'Q3', 'Q4', 'Q1', 'Q2'],
+                        datasets: [{
+                            label: 'Programmatic SEO Pages',
+                            data: [100, 150, 200, 10000, 10200, 10500],
+                            borderColor: palette.primary,
+                            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                            fill: true,
+                            tension: 0.1
+                        },
+                        {
+                            label: 'Traditional Content Pages',
+                            data: [50, 55, 60, 65, 70, 75],
+                            borderColor: palette.grey,
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.1
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { type: 'logarithmic', beginAtZero: false, title: { display: true, text: 'Page Count (Log Scale)'}, grid: { color: '#eee' } },
+                            x: { title: { display: true, text: 'Time' }, grid: { display: false } }
+                        },
+                        ...sharedTooltipOptions
+                    }
+                );
+                
+                charts.analytics = createChart(
+                    document.getElementById('analyticsSeoChart')?.getContext('2d'),
+                    'line',
+                    {
+                        labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                        datasets: [{
+                            label: 'Organic Sessions',
+                            data: [1000, 1200, 1150, 1500, 1800, 2100, 2000, 2400, 2700, 3100, 3000, 3500],
+                            borderColor: palette.primary,
+                            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                            fill: true,
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Goal',
+                            data: [1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 2200],
+                            borderColor: palette.grey,
+                            borderDash: [5, 5],
+                            fill: false,
+                            tension: 0.3
+                        }]
+                    },
+                    {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#eee' } },
+                            x: { grid: { display: false } }
+                        },
+                        ...sharedTooltipOptions
+                    }
+                );
+
+                showPillar('technical');
+                initTaskTooltips();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initCharts);
+            } else {
+                initCharts();
+            }
+
+        })();
+    </script>
+</body>
+</html>
+
